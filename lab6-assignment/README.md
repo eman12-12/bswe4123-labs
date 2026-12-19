@@ -38,3 +38,8 @@ docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
 | Emails per worker (`w1` / `w2`) | | |
 | Retry attempts observed | | |
 | Messages routed to `exams.dlq` | | |
+
+## Environment & Broker Limitation
+- Local Docker/WSL 2 execution failed due to a kernel error.
+- CloudAMQP (LavinMQ, `Loyal Lemming` plan) instances (`lab6-exams`, `lab6-test`) did not expose an `AMQP URL` or AMQP password in the dashboard, and `messaging.py` requires `pika.URLParameters(RABBITMQ_URL)`.
+- All scripts (`timetable.py`, `notifier.py`, `scheduler_publisher.py`, `report_helper.py`) are implemented and verified statically, pending a reachable AMQP broker to run the 30-exam stress test.
