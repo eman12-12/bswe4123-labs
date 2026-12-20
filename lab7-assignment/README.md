@@ -22,9 +22,8 @@ lab7-assignment-timetable-1     lab7-assignment-timetable "python timetable.py" 
 - **Layer caching & `.dockerignore`**: Libraries are installed before copying application code, and unnecessary files are excluded via `.dockerignore`.
 - **Non-root user**: Containers are configured to run as a non-root user rather than `root`.
 -- **Measurements to fill in before submission**:
-  - Final image sizes (`docker images`): `lab7-assignment-notifier:latest` (`180MB` disk / `43.7MB` content), `lab7-assignment-timetable:latest` (`180MB` disk / `43.7MB` content), `rabbitmq:3.13-management` (`392MB` disk / `118MB` content)[cite: 2].
-  - Rebuild duration after editing one `.py` file: pending (`Measure-Command { docker compose build notifier }` لم تظهر نتيجته بعد)[cite: 2, 3].
-
+  - Final image sizes (`docker images`): `lab7-assignment-notifier:latest` (`180MB` disk / `43.7MB` content), `lab7-assignment-timetable:latest` (`180MB` disk / `43.7MB` content), `rabbitmq:3.13-management` (`392MB` disk / `118MB` content).
+  - Rebuild duration after editing one `.py` file: `5.11s` (`5.1065259s` via `Measure-Command { docker compose build notifier }`).
 ## Step 2: Compose Networking & Configuration
 
 - Services are defined in `docker-compose.yml` with environment configuration loaded from a single env file (`.env`).
