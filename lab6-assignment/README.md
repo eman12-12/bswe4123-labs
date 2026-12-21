@@ -1,44 +1,31 @@
-# Lab 6: Event-Driven Exam Scheduling with RabbitMQ
+# Lab 6 — Distributed Exam Scheduling & Notifications (RabbitMQ / AMQP)
 
 ## Overview
-Asynchronous exam scheduling pipeline built with Python and `pika` over RabbitMQ. Booking remains decoupled from broker availability, while downstream consumers handle timetable updates, retries with backoff, idempotency, and dead-letter routing.
+Event-driven exam scheduling and notification pipeline using RabbitMQ (`pika`), with a timetable consumer (`timetable.py`), worker consumers (`notifier.py`), a publisher (`scheduler_publisher.py`), and a reporting helper (`report_helper.py`).
 
-## Architecture
-- **Exchange:** `exams.topic` (`topic`, durable)
-- **Routing Key:** `exam.scheduled` (consumers bind with `exam.*`)
-- **Queues (durable, manual `ack`):**
-  - `timetable.exam_scheduled`: updates `data/timetable.json` once per exam/message.
-  - `notifier.exam_scheduled`: shared across worker instances (`prefetch_count=1`) to send notifications with retry + exponential backoff.
-  - `exams.dlq`: captures malformed payloads and messages exceeding `MAX_RETRIES`.
-- **Idempotency & State:**
-  - `IdempotencyStore` in `state_store.py` tracks processed `message_id` values (`seen_timetable.json`, `seen_notifier.json`) using atomic JSON writes.
-  - `scheduler_publisher.py` publishes persistent messages (`delivery_mode=2`) with a unique `message_id` and preserves booking logs even if RabbitMQ is down.
+## Broker & Environment Setup
+- **Broker:** CloudAMQP (`lab6-exams`, `aardvark.lmq.cloudamqp.com`, TLS port `5671`, vhost/user `kprstjdm`)
+- **Environment Variable:** `RABBITMQ_URL` (`amqps://...`)
+- **Run Order:**
+  1. `python timetable.py`
+  2. `python notifier.py` (Worker 1)
+  3. `python notifier.py` (Worker 2)
+  4. `python scheduler_publisher.py 30`
+  5. `python report_helper.py`
 
-## Project Structure
-- `messaging.py`: connection factory, topology setup, publisher, and DLQ helper.
-- `state_store.py`: atomic JSON writes and idempotency store.
-- `scheduler_publisher.py`: exam booking and `exam.scheduled` publisher.
-- `timetable.py`: idempotent timetable consumer.
-- `notifier.py`: competing notification workers with retry/backoff and DLQ routing.
-- `report_helper.py`: outbox, timetable, and DLQ inspection helper.
+## 30-Exam Stress Test Results
+- **Test Date:** 2026-12-21
+- **Published Exams:** 30
 
-## Setup & Run (Pending RabbitMQ)
-```powershell
-python -m pip install pika
-docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
-```
-
-## 30-Exam Stress Test Results (Pending Execution)
 | Metric | Value | Notes |
-| --- | --- | --- |
-| Total exams scheduled | | |
-| Unique exams in `timetable.json` | | |
-| Duplicate timetable entries | | |
-| Total notification lines (`outbox_emails.log`) | | |
-| Emails per worker (`w1` / `w2`) | | |
-| Retry attempts observed | | |
-| Messages routed to `exams.dlq` | | |
+| :--- | :--- | :--- |
+| Emails per worker | `{'w1': 60}` | Single active worker (`w1`) processed the batch |
+| Unique exams emailed | `30` | All 30 scheduled exams notified |
+| Total email lines | `60` | 2 lines per exam |
+| Timetable total exams | `30` | Matches published exam count |
+| Duplicates | `{}` | No duplicate deliveries observed |
+| DLQ sample count | `0` | No messages routed to dead-letter queue |
 
-## Environment & Broker Limitation
-- Local Docker/WSL 2 execution failed due to a kernel error.
-- CloudAMQP (LavinMQ, `Loyal Lemming` plan) instances (`lab6-exams`, `lab6-test`) did not expose an `AMQP URL` or AMQP password in the dashboard, and `messaging.py` requires `pika.URLParameters(RABBITMQ_URL)`.- All scripts (`timetable.py`, `notifier.py`, `scheduler_publisher.py`, `report_helper.py`) are implemented and verified statically, pending a reachable AMQP broker to run the 30-exam stress test.
+## Notes & Observations
+- TLS connection to `aardvark.lmq.cloudamqp.com:5671` succeeded with `RABBITMQ_URL` configured in PowerShell.
+- Dead-letter queue remained empty (`0` samples) with zero duplicates across all 30 exams.
