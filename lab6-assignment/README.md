@@ -19,7 +19,7 @@ Event-driven exam scheduling and notification pipeline using RabbitMQ (`pika`), 
 
 | Metric | Value | Notes |
 | :--- | :--- | :--- |
-| Emails per worker | `{'w1': 60}` | Single active worker (`w1`) processed the batch |
+| Emails per worker | `{'w1': 60}` | Observed in this run (2 workers were started in the runbook) |
 | Unique exams emailed | `30` | All 30 scheduled exams notified |
 | Total email lines | `60` | 2 lines per exam |
 | Timetable total exams | `30` | Matches published exam count |
